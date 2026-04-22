@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "MAXbot Dashboards"
+    orgId: 1
+    folder: "MAXbot"
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /etc/grafana/provisioning/dashboards-json

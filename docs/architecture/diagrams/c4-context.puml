@@ -1,0 +1,42 @@
+@startuml C4_Context_MAXbot
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+' ГОСТ-ориентированное оформление (текстовый штамп и унифицированные подписи)
+LAYOUT_TOP_DOWN()
+title C4-01. Диаграмма контекста системы MAXbot
+caption Документ: MAXBOT-ARCH-C4-CTX | Версия: 0.1 | Статус: Draft | Основание: ТЗ FR-01..FR-05, NFR-01..NFR-05
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+SHOW_LEGEND()
+
+Person_Ext(initiator, "Инициатор рассылки\n(сотрудник деканата)", "Добавляет бота в конфу, запускает рассылку")
+Person_Ext(participant, "Участник конфы\n(студент/сотрудник)", "Получает персональные уведомления в личку")
+
+System_Ext(maxMessenger, "MAX Messenger", "Клиентская среда чатов и личных сообщений")
+System_Ext(maxApi, "MAX Bot API\nplatform-api.max.ru", "API платформы MAX: updates/subscriptions/messages/members")
+System_Ext(maxPartner, "MAX для партнеров", "Портал управления ботом, модерация, получение/ротация токена")
+
+System_Boundary(maxbotBoundary, "MAXbot (разрабатываемая система)") {
+    System(maxbot, "MAXbot", "Go", "Бот деканата: приветствие в конфе, персональная рассылка, логирование результатов")
+}
+
+Rel(initiator, maxMessenger, "Работает в чатах и ЛС")
+Rel(participant, maxMessenger, "Получает сообщения")
+Rel(maxMessenger, maxApi, "Транспортирует события и сообщения")
+
+Rel(initiator, maxbot, "Добавляет в конфу и отправляет команду /broadcast", "Через MAX")
+Rel(maxbot, participant, "Отправляет персональные уведомления", "Через MAX")
+Rel(maxbot, maxApi, "Читает обновления, получает участников, отправляет сообщения", "HTTPS/JSON, Authorization:<token>, <=30 rps")
+Rel(maxPartner, maxbot, "Администрирование: токен, настройки, модерация", "Через оператора системы")
+
+UpdateRelStyle(maxbot, maxApi, $textColor="darkblue", $lineColor="darkblue", $lineStyle=DashedLine())
+
+note right of maxbot
+Production-ориентиры:
+- Webhook для production, Long Polling для dev
+- Токен хранится только во внешней среде (ENV/secret)
+- Обработка ошибок без остановки общей рассылки
+end note
+
+@enduml

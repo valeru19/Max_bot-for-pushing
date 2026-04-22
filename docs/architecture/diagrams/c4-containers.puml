@@ -1,0 +1,40 @@
+@startuml C4_Containers_MAXbot
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_LEFT_RIGHT()
+title C4-02. Диаграмма контейнеров системы MAXbot
+caption Документ: MAXBOT-ARCH-C4-CNT | Версия: 0.1 | Статус: Draft | Целевая модель: production-ready
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+SHOW_LEGEND()
+
+System_Ext(maxApi, "MAX Bot API", "platform-api.max.ru")
+System_Ext(maxPartner, "MAX для партнеров", "Модерация, токен, настройки бота")
+System_Ext(secretEnv, "Secret/ENV контур", "Хранение BOT_TOKEN и runtime-параметров")
+System_Ext(logPlatform, "Платформа логирования", "Сбор и хранение технических логов")
+
+System_Boundary(maxbotBoundary, "MAXbot") {
+    Container(botApp, "MAXbot Application", "Go (monolith)", "Принимает update, отправляет приветствие, делает персональную рассылку, пишет delivery-логи")
+}
+
+Rel(botApp, maxApi, "Updates/Subscriptions/Messages/Members", "HTTPS/JSON, Authorization:<token>")
+Rel(botApp, secretEnv, "Читает BOT_TOKEN, REQUEST_DELAY_MS, тексты сообщений", "ENV/Secrets")
+Rel(botApp, logPlatform, "Пишет delivery и технические логи", "stdout/file/agent")
+Rel(maxPartner, secretEnv, "Оператор получает/обновляет токен и вносит в контур секретов", "Операционный контур")
+
+UpdateRelStyle(botApp, maxApi, $textColor="darkblue", $lineColor="darkblue", $lineStyle=DashedLine())
+
+note right of botApp
+Режимы интеграции:
+- Dev: Long Polling + MOCK_MODE
+- Prod: Webhook (HTTPS) + реальный токен
+end note
+
+note bottom of botApp
+Критичные NFR:
+- NFR-02: интервал запросов >= 50 мс
+- NFR-03: continue on error
+end note
+
+@enduml

@@ -1,0 +1,8 @@
+version: 1
+commands:
+  /broadcast:
+    policy: admin_only
+  /help:
+    policy: any_user
+  /status:
+    policy: any_user

@@ -1,0 +1,52 @@
+services:
+  maxbot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      MOCK_MODE: ${MOCK_MODE:-true}
+      BOT_TOKEN: ${BOT_TOKEN:-}
+      REQUEST_DELAY_MS: ${REQUEST_DELAY_MS:-50}
+      METRICS_ADDR: ${METRICS_ADDR:-:9090}
+      COMMANDS_CONFIG_PATH: ${COMMANDS_CONFIG_PATH:-configs/commands.yaml}
+      COMMANDS_SCHEMA_PATH: ${COMMANDS_SCHEMA_PATH:-configs/commands.schema.json}
+      COMMAND_POLICIES: ${COMMAND_POLICIES:-/broadcast=admin_only,/help=any_user,/status=any_user}
+      WELCOME_MESSAGE: ${WELCOME_MESSAGE:-Бот подключен. Готов отправлять уведомления участникам.}
+      BROADCAST_MESSAGE: ${BROADCAST_MESSAGE:-Служебное уведомление от деканата.}
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    profiles: ["monitoring"]
+    volumes:
+      - ./configs/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9091}:9090"
+    depends_on:
+      - maxbot
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.1.4
+    profiles: ["monitoring"]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./configs/monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./configs/monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./configs/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards-json:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:

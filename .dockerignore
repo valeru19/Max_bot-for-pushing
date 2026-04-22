@@ -1,0 +1,8 @@
+.git
+.idea
+.vscode
+bin
+tmp
+coverage
+*.log
+docs/architecture/diagrams/*.png
